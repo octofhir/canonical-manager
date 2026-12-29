@@ -1626,7 +1626,7 @@ impl CanonicalManager {
 
         use futures_util::stream::{self, StreamExt};
         let pipeline_results: Vec<Result<(registry::PackageDownload, package::ExtractedPackage)>> =
-            stream::iter(remote_specs.into_iter())
+            stream::iter(remote_specs)
                 .map(|spec| {
                     let extractor = Arc::clone(&extractor);
                     async move {
