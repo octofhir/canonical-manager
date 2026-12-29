@@ -623,7 +623,7 @@ impl SqliteStorage {
     /// Commit all new package indexes in one transaction. Existing package
     /// coordinates are immutable until explicitly removed. Repeated entries
     /// in the same batch use the first copy.
-    #[tracing::instrument(name = "sqlite.add_packages_batch", skip_all, fields(count = packages.len()))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "sqlite.add_packages_batch", skip_all, fields(count = packages.len())))]
     pub async fn add_packages_batch(&self, packages: Vec<ExtractedPackage>) -> Result<()> {
         info!("Adding {} packages in batch mode", packages.len());
         let start = std::time::Instant::now();
@@ -838,7 +838,7 @@ impl SqliteStorage {
         JOIN packages p ON r.package_name = p.name AND r.package_version = p.version
     "#;
 
-    #[tracing::instrument(name = "sqlite.find_resource", skip(self), fields(key = %canonical_url))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "sqlite.find_resource", skip(self), fields(key = %canonical_url)))]
     pub async fn find_resource(&self, canonical_url: &str) -> Result<Option<ResourceIndex>> {
         self.exact_resource(canonical_url, None)
             .await
@@ -901,7 +901,7 @@ impl SqliteStorage {
         })
     }
 
-    #[tracing::instrument(name = "sqlite.find_by_base_url", skip(self), fields(base = %base_url))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "sqlite.find_by_base_url", skip(self), fields(base = %base_url)))]
     pub async fn find_by_base_url(&self, base_url: &str) -> Result<Vec<ResourceIndex>> {
         // The URL index uses binary ordering. Seek to the first possible
         // match and stop at the first different prefix. This keeps path case,
@@ -988,7 +988,7 @@ impl SqliteStorage {
         .await
     }
 
-    #[tracing::instrument(name = "sqlite.get_resource", skip(self, resource_index), fields(canonical = %resource_index.canonical_url))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "sqlite.get_resource", skip(self, resource_index), fields(canonical = %resource_index.canonical_url)))]
     pub async fn get_resource(&self, resource_index: &ResourceIndex) -> Result<FhirResource> {
         let canonical_url = resource_index.canonical_url.clone();
         let package_name = resource_index.package_name.clone();

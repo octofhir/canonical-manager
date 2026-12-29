@@ -1,7 +1,7 @@
 # Offline canonical package management
 
 `octofhir-canonical-manager` keeps its existing imports and features. HTTP
-support is now gated behind the `http` feature (enabled by default); with
+support is gated behind the `http` feature (enabled by default). With
 `default-features = false` the manager builds without HTTP and TLS. Existing
 downstream storage implementations do not need to change their trait
 implementations.
@@ -11,7 +11,7 @@ use the new core package:
 
 ```toml
 [dependencies]
-octofhir-canonical-core = { version = "0.2.15", default-features = false }
+octofhir-canonical-core = { version = "0.2.20", default-features = false }
 ```
 
 The core has no HTTP or TLS dependencies in its normal/build dependency graph.
@@ -37,4 +37,29 @@ unifies features when the same process uses both packages: a server using the
 HTTP facade intentionally builds the HTTP implementation once.
 
 The core's `FcmError::Network(reqwest::Error)` variant exists only with `http`.
-The compatibility manager always enables it, preserving its public error API.
+The manager exposes it when its core dependency has HTTP enabled.
+
+## Tracing
+
+The default `tracing-spans` feature enables the instrumented operation spans.
+Applications disabling defaults can enable it independently of HTTP, SQLite
+and Rayon. Explicit log events are still available without span attributes.
+
+## Worker defaults
+
+Both crates enable `rayon-pool` by default to inherit the current Rayon
+pool size. When using `default-features = false`, include `rayon-pool` if
+the application relies on a custom pool.
+
+Without this feature, reading the configuration leaves Rayon uninitialized.
+A positive `RAYON_NUM_THREADS` sets the worker count. Zero
+selects automatic sizing. A missing or malformed value falls back to a
+positive `RAYON_RS_NUM_CPUS` if present. Automatic sizing uses
+`std::thread::available_parallelism()` with a fallback of one worker.
+
+The feature only controls the default worker count.
+Explicit `optimization.parallel_workers` values
+still take precedence and are validated in the inclusive range 1 to 128.
+Package integrity checks and validation are independent of this feature.
+CPU recommendations and automatic tuning use the standard library's
+available parallelism estimate, which can vary with container limits.

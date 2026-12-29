@@ -1,6 +1,6 @@
 [package]
 name = "octofhir-canonical-manager"
-version = "0.2.19"
+version = "0.2.20"
 edition = "2024"
 description = "FHIR Canonical Manager - Library-first FHIR package management"
 license = "MIT OR Apache-2.0"
@@ -24,7 +24,7 @@ name = "search_parameters"
 path = "examples/search_parameters.rs"
 
 [dependencies]
-octofhir-canonical-core = { path = "core", version = "=0.2.19", default-features = false }
+octofhir-canonical-core = { path = "core", version = "=0.2.20", default-features = false }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"], optional = true }
 human-panic = { version = "2.0.8", optional = true }
 
@@ -92,7 +92,9 @@ name = "download_parallelism"
 harness = false
 
 [features]
-default = ["cli", "http"]
+default = ["cli", "http", "rayon-pool", "tracing-spans"]
+tracing-spans = ["octofhir-canonical-core/tracing-spans"]
+rayon-pool = ["octofhir-canonical-core/rayon-pool"]
 http = ["octofhir-canonical-core/http"]
 sqlite = ["octofhir-canonical-core/sqlite"]
 cli = ["sqlite", "octofhir-canonical-core/cli", "dep:tokio", "dep:human-panic"]

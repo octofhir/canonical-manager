@@ -452,7 +452,7 @@ impl RegistryClient {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "registry.download_package", skip(self), fields(pkg = %spec.name, ver = %spec.version))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "registry.download_package", skip(self), fields(pkg = %spec.name, ver = %spec.version)))]
     pub async fn download_package(&self, spec: &PackageSpec) -> Result<PackageDownload> {
         #[cfg(feature = "metrics")]
         let start = std::time::Instant::now();
@@ -516,7 +516,7 @@ impl RegistryClient {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "registry.download_package", skip_all, fields(pkg = %spec.name, ver = %spec.version))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "registry.download_package", skip_all, fields(pkg = %spec.name, ver = %spec.version)))]
     pub async fn download_package_with_progress(
         &self,
         spec: &PackageSpec,
@@ -641,7 +641,7 @@ impl RegistryClient {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "registry.download_parallel", skip(self), fields(count = specs.len()))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "registry.download_parallel", skip(self), fields(count = specs.len())))]
     pub async fn download_packages_parallel(
         &self,
         specs: Vec<PackageSpec>,
@@ -1290,7 +1290,10 @@ impl RegistryClient {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "registry.get_metadata", skip(self))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "registry.get_metadata", skip(self))
+    )]
     pub async fn get_package_metadata(&self, name: &str, version: &str) -> Result<PackageMetadata> {
         let (metadata, _, _, _) = self.get_package_metadata_and_url(name, version).await?;
         Ok(metadata)
@@ -1621,7 +1624,10 @@ impl RegistryClient {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "registry.list_versions", skip(self))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "registry.list_versions", skip(self))
+    )]
     pub async fn list_versions(&self, name: &str) -> Result<Vec<String>> {
         debug!("Listing versions for package: {}", name);
 
@@ -1701,7 +1707,10 @@ impl RegistryClient {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "registry.search_packages", skip(self))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "registry.search_packages", skip(self))
+    )]
     pub async fn search_packages(&self, query: &str) -> Result<Vec<PackageInfo>> {
         debug!("Searching for packages with query: {}", query);
 

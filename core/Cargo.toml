@@ -1,6 +1,6 @@
 [package]
 name = "octofhir-canonical-core"
-version = "0.2.19"
+version = "0.2.20"
 edition = "2024"
 description = "Offline FHIR package storage, canonical resolution and optional HTTP adapters"
 license = "MIT OR Apache-2.0"
@@ -21,7 +21,7 @@ reqwest = { version = "0.12", optional = true, default-features = false, feature
     "stream",
     "rustls-tls",
 ] }
-futures-util = "0.3"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
@@ -50,17 +50,17 @@ flate2 = "1"
 tar = "0.4.45"
 
 # UUID generation
-uuid = { version = "1.18", features = ["v4", "serde"] }
+uuid = { version = "1.18", features = ["v4"] }
 
 # URL handling
-url = { version = "2.5", features = ["serde"] }
+url = "2.5"
 urlencoding = { version = "2.1", optional = true }
 
 # Path utilities
 dirs = "7"
 
 # Logging
-tracing = "0.1"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", features = ["env-filter"], optional = true }
 
 # SQLite database - async-first for tokio runtime (optional)
@@ -71,7 +71,7 @@ rusqlite = { version = "0.43", features = ["bundled", "fallible_uint"], optional
 blake3 = "1.5"
 dashmap = "6.1"
 lru = "0.19"
-rayon = "1.10"
+rayon-core = { version = "1.12", optional = true }
 walkdir = "2.5"
 
 # Virtual-store dependencies (P2 milestone).
@@ -85,13 +85,10 @@ fs4 = { version = "1", features = ["tokio"] }
 bitflags = "2"
 
 # Date/time handling
-chrono = { version = "0.4", features = ["serde"] }
+chrono = { version = "0.4.45", default-features = false, features = ["now", "wasmbind", "serde"] }
 
 # Regular expressions
 regex = "1.0"
-
-# System information for config optimization
-num_cpus = "1.0"
 
 # Optional metrics
 metrics = { version = "0.24.6", optional = true }
@@ -105,7 +102,9 @@ tempfile = "3.0"
 rustix = { version = "1", features = ["fs"], optional = true }
 
 [features]
-default = []
+default = ["rayon-pool", "tracing-spans"]
+tracing-spans = ["tracing/attributes"]
+rayon-pool = ["dep:rayon-core"]
 http = ["dep:tempfile", "dep:reqwest", "dep:sha1", "dep:rand", "dep:urlencoding"]
 sqlite = ["deadpool-sqlite", "rusqlite", "dep:rustix"]
 cli = ["http","sqlite", "clap", "colored", "dep:tracing-subscriber", "tokio/macros", "tokio/rt-multi-thread"]

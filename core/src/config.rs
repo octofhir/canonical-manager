@@ -300,7 +300,9 @@ pub struct StorageConfig {
 /// ```
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OptimizationConfig {
-    /// Number of parallel workers for package processing
+    /// Number of parallel workers for package processing.
+    /// With `rayon-pool`, the default follows the active Rayon thread pool.
+    /// Otherwise it uses the Rayon environment hints or available parallelism.
     #[serde(default = "default_parallel_workers")]
     pub parallel_workers: usize,
 
@@ -829,9 +831,29 @@ fn default_connection_pool_size() -> usize {
 }
 
 // Optimization config defaults
+#[cfg(feature = "rayon-pool")]
 fn default_parallel_workers() -> usize {
-    rayon::current_num_threads()
+    rayon_core::current_num_threads()
 }
+
+#[cfg(not(feature = "rayon-pool"))]
+fn default_parallel_workers() -> usize {
+    // Reading configuration should not initialize a process-wide thread pool.
+    let current = std::env::var("RAYON_NUM_THREADS").ok();
+    let legacy = std::env::var("RAYON_RS_NUM_CPUS").ok();
+    worker_hint(current.as_deref(), legacy.as_deref())
+        .unwrap_or_else(crate::config_validator::available_workers)
+}
+
+#[cfg(not(feature = "rayon-pool"))]
+fn worker_hint(current: Option<&str>, legacy: Option<&str>) -> Option<usize> {
+    // Zero explicitly selects automatic sizing, even if the legacy hint is set.
+    current
+        .and_then(|s| s.parse::<usize>().ok())
+        .or_else(|| legacy.and_then(|s| s.parse().ok()))
+        .filter(|&n| n > 0)
+}
+
 fn default_batch_size() -> usize {
     100
 }
@@ -1150,6 +1172,38 @@ mod tests {
     use super::*;
     use std::fs;
     use tempfile::TempDir;
+
+    #[cfg(not(feature = "rayon-pool"))]
+    #[test]
+    fn worker_hints_preserve_rayon_precedence() {
+        assert_eq!(worker_hint(Some("4"), Some("2")), Some(4));
+        assert_eq!(worker_hint(Some("0"), Some("2")), None);
+        assert_eq!(worker_hint(Some("invalid"), Some("2")), Some(2));
+        assert_eq!(worker_hint(None, Some("3")), Some(3));
+        assert_eq!(worker_hint(None, Some("0")), None);
+        assert_eq!(worker_hint(None, None), None);
+    }
+
+    #[cfg(feature = "rayon-pool")]
+    #[test]
+    fn worker_default_tracks_custom_rayon_pool() {
+        let pool = rayon_core::ThreadPoolBuilder::new()
+            .num_threads(2)
+            .build()
+            .unwrap();
+        assert_eq!(pool.install(default_parallel_workers), 2);
+    }
+
+    #[test]
+    fn explicit_worker_limits_survive_deserialization_and_validation() {
+        for workers in [0, 1, 128, 129] {
+            let mut raw = serde_json::to_value(OptimizationConfig::default()).unwrap();
+            raw["parallel_workers"] = serde_json::json!(workers);
+            let config: OptimizationConfig = serde_json::from_value(raw).unwrap();
+            assert_eq!(config.parallel_workers, workers);
+            assert_eq!(config.validate().is_ok(), (1..=128).contains(&workers));
+        }
+    }
 
     #[test]
     fn test_default_config() {

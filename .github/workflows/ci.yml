@@ -120,8 +120,10 @@ jobs:
       - name: Check minimal and SQLite-only modes
         run: |
           cargo check --locked --lib --no-default-features
+          cargo check --locked --lib --no-default-features --features tracing-spans
           cargo test --locked -p octofhir-canonical-core --no-default-features
           cargo test --locked -p octofhir-canonical-core --no-default-features --features sqlite
+          cargo test --locked -p octofhir-canonical-core --no-default-features --features rayon-pool --lib config::tests
           cargo clippy --locked -p octofhir-canonical-core --no-default-features --all-targets -- -D warnings
           cargo check --locked --no-default-features --features sqlite
       - name: Reject CLI support in library dependencies
@@ -133,11 +135,11 @@ jobs:
             exit 1
           fi
 
-      - name: Reject HTTP and TLS in offline core
+      - name: Reject transport, CLI and worker pools in offline core
         shell: bash
         run: |
           cargo tree --locked -p octofhir-canonical-core --no-default-features --edges normal,build --prefix none > offline-deps.txt
-          if grep -E '^(reqwest|hyper|hyper-util|rustls|native-tls|openssl|clap|human-panic) v' offline-deps.txt; then
-            echo "Transport or CLI dependencies leaked into offline core"
+          if grep -E '^(reqwest|hyper|hyper-util|rustls|native-tls|openssl|clap|human-panic|rayon|rayon-core|futures-macro|tracing-attributes) v' offline-deps.txt; then
+            echo "Unexpected dependencies leaked into offline core"
             exit 1
           fi

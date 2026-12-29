@@ -6,6 +6,10 @@ use crate::config::{FcmConfig, OptimizationConfig};
 use crate::error::{ConfigError, FcmError, Result};
 use serde::{Deserialize, Serialize};
 
+pub(crate) fn available_workers() -> usize {
+    std::thread::available_parallelism().map_or(1, usize::from)
+}
+
 /// Configuration validator for optimization settings
 pub struct ConfigValidator;
 
@@ -65,10 +69,10 @@ impl ConfigValidator {
                 "parallel_workers ({}) is very high - may cause resource contention",
                 config.parallel_workers
             ));
-        } else if config.parallel_workers < num_cpus::get() {
+        } else if config.parallel_workers < available_workers() {
             result.recommendations.push(format!(
                 "Consider increasing parallel_workers to {} (number of CPU cores)",
-                num_cpus::get()
+                available_workers()
             ));
         }
 
@@ -131,7 +135,7 @@ impl ConfigValidator {
     /// Estimate performance impact of current configuration
     fn estimate_performance(config: &OptimizationConfig, result: &mut ValidationResult) {
         // Estimate parallel efficiency
-        let cpu_cores = num_cpus::get() as f64;
+        let cpu_cores = available_workers() as f64;
         result.performance_impact.parallel_efficiency_estimate =
             (config.parallel_workers as f64 / cpu_cores).min(1.0) * 0.85; // 85% theoretical max
 
@@ -145,7 +149,7 @@ impl ConfigValidator {
 
     /// Generate configuration recommendations
     fn generate_recommendations(config: &FcmConfig, result: &mut ValidationResult) {
-        let cpu_cores = num_cpus::get();
+        let cpu_cores = available_workers();
 
         // Parallel workers recommendation
         if config.optimization.parallel_workers != cpu_cores {
@@ -211,7 +215,7 @@ impl ConfigValidator {
 
     /// Apply automatic optimizations to configuration
     pub fn apply_auto_optimizations(config: &mut FcmConfig) {
-        let cpu_cores = num_cpus::get();
+        let cpu_cores = available_workers();
 
         // Optimize parallel workers
         if config.optimization.parallel_workers == 1 {
@@ -270,6 +274,7 @@ mod tests {
         config.optimization.parallel_workers = 1;
 
         ConfigValidator::apply_auto_optimizations(&mut config);
-        assert_eq!(config.optimization.parallel_workers, num_cpus::get());
+        let expected = std::thread::available_parallelism().map_or(1, usize::from);
+        assert_eq!(config.optimization.parallel_workers, expected);
     }
 }

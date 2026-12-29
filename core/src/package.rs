@@ -462,7 +462,7 @@ impl PackageExtractor {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "package.extract", skip_all, fields(pkg = %download.spec.name, ver = %download.spec.version))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "package.extract", skip_all, fields(pkg = %download.spec.name, ver = %download.spec.version)))]
     pub async fn extract_package(&self, download: PackageDownload) -> Result<ExtractedPackage> {
         info!(
             "Extracting package: {}@{}",
@@ -554,11 +554,7 @@ impl PackageExtractor {
         Ok(result)
     }
 
-    /// Extract multiple packages in parallel using rayon for CPU parallelism.
-    ///
-    /// This method processes multiple package downloads concurrently, leveraging
-    /// multiple CPU cores for faster extraction. It uses rayon's parallel iterators
-    /// for CPU-bound extraction work while coordinating with tokio's async runtime.
+    /// Extract multiple packages concurrently on the caller's async runtime.
     ///
     /// # Arguments
     ///
@@ -568,10 +564,6 @@ impl PackageExtractor {
     ///
     /// * `Ok(Vec<ExtractedPackage>)` - All successfully extracted packages
     /// * `Err` - If any extraction fails (returns first error)
-    ///
-    /// # Performance
-    ///
-    /// Expected speedup: ~7x for 10-20 packages on multi-core systems
     ///
     /// # Example
     ///
@@ -587,7 +579,7 @@ impl PackageExtractor {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "package.extract_parallel", skip_all, fields(count = downloads.len()))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "package.extract_parallel", skip_all, fields(count = downloads.len())))]
     pub async fn extract_packages_parallel(
         &self,
         downloads: Vec<PackageDownload>,
@@ -600,8 +592,6 @@ impl PackageExtractor {
         );
         let start = std::time::Instant::now();
 
-        // Use tokio's FuturesUnordered for concurrent extraction
-        // This provides true async concurrency without rayon/tokio mixing issues
         let mut tasks = FuturesUnordered::new();
 
         for download in downloads {

@@ -6,6 +6,13 @@ versioning follows [Semver](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.20] — 2026-12-29
+
+- Keep Rayon pool sizing and operation spans enabled by default. With defaults disabled, enable `rayon-pool` or `tracing-spans` individually to retain those integrations. Explicit worker counts and tracing events remain available.
+- Use the standard library's available parallelism estimate for CPU recommendations and automatic tuning.
+- Parse each locked artifact URL once when checking its canonical spelling, registry origin and path. Cover international domain names and noncanonical lock entries.
+- Reduce dependencies for local storage and resolution. Verify the minimal feature set in CI.
+
 ## [0.2.19] — 2026-12-15
 
 ### Fixed

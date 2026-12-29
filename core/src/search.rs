@@ -811,7 +811,10 @@ impl SearchEngine {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "search.execute", skip(self, query))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "search.execute", skip(self, query))
+    )]
     pub async fn search(&self, query: &SearchQuery) -> Result<SearchResult> {
         let start_time = Instant::now();
         info!("Executing search query: {:?}", query);
@@ -1166,7 +1169,10 @@ impl SearchEngine {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "search.get_facets", skip(self, query))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "search.get_facets", skip(self, query))
+    )]
     pub async fn get_facets(&self, query: &SearchQuery) -> Result<SearchFacets> {
         // Get candidate resources
         let cache_entries = self.storage.get_cache_entries().await;
@@ -1419,7 +1425,10 @@ impl SearchQueryBuilder {
     ///     Ok(())
     /// }
     /// ```
-    #[tracing::instrument(name = "search.builder.execute", skip(self))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "search.builder.execute", skip(self))
+    )]
     pub async fn execute(self) -> Result<SearchResult> {
         match self.engine {
             Some(engine) => engine.search(&self.query).await,

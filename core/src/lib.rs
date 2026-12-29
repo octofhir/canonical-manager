@@ -1031,7 +1031,7 @@ impl CanonicalManager {
 
     /// Install a FHIR package by name and version
     /// Enhanced with optimization components for faster installation
-    #[tracing::instrument(name = "manager.install_package", skip(self), fields(pkg = %name, ver = %version))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "manager.install_package", skip(self), fields(pkg = %name, ver = %version)))]
     pub async fn install_package(&self, name: &str, version: &str) -> Result<()> {
         // Check if we should use simplified installation for testing
         if self.config.optimization.parallel_workers == 1
@@ -1106,7 +1106,7 @@ impl CanonicalManager {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "manager.install_package_with_callback", skip(self, callback), fields(pkg = %name, ver = %version))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "manager.install_package_with_callback", skip(self, callback), fields(pkg = %name, ver = %version)))]
     pub async fn install_package_with_callback(
         &self,
         name: &str,
@@ -1369,11 +1369,11 @@ impl CanonicalManager {
     ///    download missing archives only from locked URLs on configured registries,
     ///    and verify all hashes and manifests before adding any package to SQLite.
     ///    Unverifiable sources fail closed. The final store must match the lock.
-    #[tracing::instrument(
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(
         name = "manager.install_packages_batch_with_options",
         skip(self, opts),
         fields(count = %packages.len(), frozen = %opts.frozen_lockfile)
-    )]
+    ))]
     pub async fn install_packages_batch_with_options(
         &self,
         packages: Vec<PackageSpec>,
@@ -1484,7 +1484,7 @@ impl CanonicalManager {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "manager.install_packages_parallel", skip(self), fields(count = %packages.len()))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "manager.install_packages_parallel", skip(self), fields(count = %packages.len())))]
     pub async fn install_packages_parallel(&self, packages: Vec<PackageSpec>) -> Result<()> {
         info!(
             "Starting parallel installation of {} packages (will resolve dependencies)",
@@ -2592,7 +2592,7 @@ impl CanonicalManager {
 
     /// Resolve a canonical URL to a FHIR resource
     /// Enhanced with optimization components for better performance
-    #[tracing::instrument(name = "manager.resolve", skip(self), fields(canonical = %canonical_url))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "manager.resolve", skip(self), fields(canonical = %canonical_url)))]
     pub async fn resolve(&self, canonical_url: &str) -> Result<resolver::ResolvedResource> {
         let tracker = self.performance_monitor.start_operation("resolve");
         let result = self.resolver.resolve(canonical_url).await;
@@ -2640,7 +2640,7 @@ impl CanonicalManager {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "manager.resolve_with_fhir_version", skip(self), fields(canonical = %canonical_url, fhir_version = %fhir_version))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "manager.resolve_with_fhir_version", skip(self), fields(canonical = %canonical_url, fhir_version = %fhir_version)))]
     pub async fn resolve_with_fhir_version(
         &self,
         canonical_url: &str,
@@ -3406,7 +3406,10 @@ impl CanonicalManager {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "manager.load_from_directory", skip(self))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "manager.load_from_directory", skip(self))
+    )]
     pub async fn load_from_directory(
         &self,
         path: &Path,
@@ -3649,7 +3652,10 @@ impl CanonicalManager {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "manager.load_resources_from_directory", skip(self))]
+    #[cfg_attr(
+        feature = "tracing-spans",
+        tracing::instrument(name = "manager.load_resources_from_directory", skip(self))
+    )]
     pub async fn load_resources_from_directory(
         &self,
         path: &Path,

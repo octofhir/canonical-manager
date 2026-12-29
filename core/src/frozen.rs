@@ -13,6 +13,10 @@ use std::{
 use url::Url;
 
 pub(super) fn public_url(raw: &str) -> Option<String> {
+    parse_public_url(raw).map(String::from)
+}
+
+fn parse_public_url(raw: &str) -> Option<Url> {
     let url = Url::parse(raw).ok()?;
     (matches!(url.scheme(), "https" | "http")
         && url.has_host()
@@ -20,7 +24,7 @@ pub(super) fn public_url(raw: &str) -> Option<String> {
         && url.password().is_none()
         && url.query().is_none()
         && url.fragment().is_none())
-    .then(|| url.to_string())
+    .then_some(url)
 }
 
 fn key(package: &LockedPackage) -> String {
@@ -29,12 +33,13 @@ fn key(package: &LockedPackage) -> String {
 
 fn allowed_source(registry: &crate::RegistryConfig, pin: &LockedPackage) -> bool {
     let raw = pin.resolved.as_str();
-    if public_url(raw).as_deref() != Some(raw) {
-        return false;
-    }
-    let Ok(url) = Url::parse(raw) else {
+    let Some(url) = parse_public_url(raw) else {
         return false;
     };
+    // Lock entries must already be canonical, including IDNA and default ports.
+    if url.as_str() != raw {
+        return false;
+    }
     std::iter::once(&registry.url)
         .chain(&registry.fallbacks)
         .chain(registry.extra.iter().map(|r| &r.url))
@@ -317,6 +322,41 @@ async fn download_locked(client: &reqwest::Client, pin: &LockedPackage, path: &P
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn locked_artifacts_require_canonical_idna_and_the_registry_path() {
+        let registry = crate::RegistryConfig {
+            url: "https://bücher.example/fhir".into(),
+            fallbacks: vec![],
+            extra: vec![],
+            ..Default::default()
+        };
+        let mut pin = LockedPackage {
+            name: "example".into(),
+            version: "1.0.0".into(),
+            resolved: "https://xn--bcher-kva.example/fhir/pkg".into(),
+            integrity: String::new(),
+            dependencies: vec![],
+            fhir_version: None,
+        };
+        assert_eq!(
+            public_url("https://bücher.example/fhir/pkg").as_ref(),
+            Some(&pin.resolved)
+        );
+        assert!(allowed_source(&registry, &pin));
+        for raw in [
+            "https://bücher.example/fhir/pkg",
+            "https://xn--bcher-kva.example:443/fhir/pkg",
+            "https://xn--bcher-kva.example/fhir-extra/pkg",
+            "https://xn--bcher-kva.example/fhir/../pkg",
+            "https://xn--bcher-kva.example/fhir/pkg?x=1",
+            "https://xn--bcher-kva.example/fhir/pkg#x",
+            "https://user@xn--bcher-kva.example/fhir/pkg",
+        ] {
+            pin.resolved = raw.into();
+            assert!(!allowed_source(&registry, &pin), "{raw}");
+        }
+    }
+
     #[test]
     fn official_artifact_host_is_scoped_to_the_exact_package() {
         let official = crate::RegistryConfig::default();

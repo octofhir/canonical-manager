@@ -461,7 +461,7 @@ impl CanonicalResolver {
     /// # Ok(())
     /// # }
     /// ```
-    #[tracing::instrument(name = "resolver.resolve", skip(self), fields(canonical = %canonical_url))]
+    #[cfg_attr(feature = "tracing-spans", tracing::instrument(name = "resolver.resolve", skip(self), fields(canonical = %canonical_url)))]
     pub async fn resolve(&self, canonical_url: &str) -> Result<ResolvedResource> {
         info!("Resolving canonical URL: {}", canonical_url);
         #[cfg(feature = "metrics")]

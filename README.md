@@ -27,8 +27,17 @@ A library-first solution for managing FHIR Implementation Guide packages, provid
 
 ## Cargo Features
 
-This crate supports several optional features:
+Select the features you need for storage, transport and integration.
 
+- **`tracing-spans`** adds operation spans for package management, search,
+  resolution, registry and storage. Enabled by default. When using
+  `default-features = false`, opt back in to keep these spans. Explicit
+  tracing events are emitted in both builds.
+- **`http`** enables the built-in registry clients and TLS. It is enabled by default.
+- **`rayon-pool`** uses the current Rayon pool to set the default worker count.
+  Enabled by default. When disabling defaults, include this feature to
+  inherit custom pool sizes. Otherwise worker sizing uses environment hints
+  or OS parallelism. Explicit worker limits always take precedence.
 - **`sqlite`** (enabled by default through `cli`): Enables SQLite storage backend
   - Provides `SqliteStorage` implementation
   - Required for `CanonicalManager::new()` and `UnifiedStorage::new()`
@@ -43,14 +52,15 @@ This crate supports several optional features:
 
 ### Default Features
 
-The default feature set is `cli`, which also enables `sqlite`. To use the library without SQLite:
+The default features are `cli` and `http`. The CLI enables SQLite and HTTP.
+For a local library with custom storage, use the following dependency.
 
 ```toml
 [dependencies]
 octofhir-canonical-manager = { version = "0.2", default-features = false }
 ```
 
-To use with only the SQLite storage (no CLI):
+For SQLite storage without the CLI or built-in HTTP transport, use this variant.
 
 ```toml
 [dependencies]
